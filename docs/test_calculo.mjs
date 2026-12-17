@@ -1,7 +1,11 @@
 // Rode com: node --test docs/test_calculo.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import "./calculo.js";
+import { readFileSync } from "node:fs";
+// o cálculo fica embutido no index.html (arquivo único); extrai o trecho e executa
+const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+const trecho = html.split("/* CALCULO-INICIO */")[1].split("/* CALCULO-FIM */")[0];
+new Function(trecho)();
 const C = globalThis.Calculo;
 const ZERO = { "Binance": 0, "Mercado Bitcoin": 0 };
 const SEM_SAQUE = { "Binance": {}, "Mercado Bitcoin": {} };
