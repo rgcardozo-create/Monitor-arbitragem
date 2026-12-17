@@ -66,6 +66,21 @@ python relatorio.py
 Mostra, para cada moeda e sentido, quantas vezes houve lucro líquido com
 liquidez suficiente, a média e o melhor resultado.
 
+## Ver no celular
+
+A pasta `docs/` tem uma versão em página web com a mesma conta, que roda no
+navegador do celular. Com o GitHub Pages ligado (Settings > Pages > Branch
+`main`, pasta `/docs`), ela fica em:
+
+**https://rgcardozo-create.github.io/monitor-arbitragem/**
+
+No iPhone, abra o link no Safari e use *Compartilhar > Adicionar à Tela de
+Início* para ter um ícone. Dá para mudar o capital, escolher as moedas e
+ajustar as taxas (ficam salvas no próprio aparelho). A página também só lê
+preços públicos e nunca envia ordens.
+
+Testes do cálculo em JavaScript: `node --test docs/test_calculo.mjs`.
+
 ## Ajuste as taxas antes de confiar nos números
 
 As taxas ficam no topo do `monitor.py` (`TAXA_NEGOCIACAO` e `TAXA_SAQUE`).

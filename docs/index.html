@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor de arbitragem</title>
+<meta name="description" content="Compara preços de BTC, ETH, USDT, SOL e XRP na Binance e no Mercado Bitcoin e mostra o lucro líquido depois das taxas. Somente leitura.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--soft:#c9bcd4;--rose:#ff8fa3;--dusk:#8f7aa8;--line:#3a2a42;--up:#7fe0b0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 48px}
+h1{font:300 clamp(32px,8vw,52px)/1.05 "Inter Tight",Inter,sans-serif;margin:8px 0 10px;letter-spacing:-.01em}
+h2{font:600 20px/1.2 "Inter Tight",Inter,sans-serif;margin:36px 0 12px}
+p{margin:0 0 10px}
+.meta{color:var(--soft);font-size:14px}
+.meta b{color:var(--ink);font-weight:600}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:22px 0 8px}
+label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
+input{font:16px Inter,sans-serif;background:#25172b;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+#capital{width:150px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--rose);color:#1a0f1f;cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
+.chips label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;color:var(--ink);font-size:15px;cursor:pointer}
+.chips input{min-height:0;width:18px;height:18px;accent-color:var(--rose)}
+.auto{display:flex;align-items:center;gap:8px;flex-direction:row;color:var(--ink);font-size:15px;min-height:44px}
+.auto input{min-height:0;width:18px;height:18px;accent-color:var(--rose)}
+#rotas{margin-top:28px;display:grid;gap:4px}
+.moeda{font:600 15px Inter,sans-serif;color:var(--dusk);margin:18px 0 4px}
+.rota{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rota small{display:block;color:var(--soft);font-size:13px}
+.trilho{position:relative;height:14px;background:#25172b;border-radius:7px}
+.trilho i{position:absolute;top:0;bottom:0;border-radius:7px;background:var(--dusk)}
+.trilho i.pos{background:var(--up)}
+.trilho::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--soft)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num b{display:block;font-weight:600}
+.num.pos b{color:var(--up)}
+.num small{color:var(--soft);font-size:13px}
+.aviso{color:var(--rose);font-size:13px}
+#erros p{color:var(--rose);font-size:14px}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0}
+.grade input{width:100%}
+a{color:var(--rose)}
+footer{margin-top:36px;color:var(--soft);font-size:13px}
+@media(max-width:520px){.rota{grid-template-columns:minmax(0,1fr) auto}.trilho{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:no-preference){.trilho i{transition:all .4s}}
+</style>
+</head>
+<body>
+<main>
+  <p class="meta">Binance × Mercado Bitcoin · só leitura, nenhuma ordem é enviada</p>
+  <h1 id="titulo">Buscando preços…</h1>
+  <p class="meta" id="resumo">Simulando a compra numa corretora, a transferência e a venda na outra, já com as taxas.</p>
+
+  <form id="form">
+    <label>Capital simulado (R$)
+      <input id="capital" type="number" inputmode="decimal" min="100" step="100" value="10000">
+    </label>
+    <button type="submit">Atualizar</button>
+    <label class="auto"><input id="auto" type="checkbox" checked> Atualizar a cada 30 s</label>
+  </form>
+  <div class="chips" id="moedas"></div>
+
+  <section id="rotas" aria-live="polite"></section>
+  <section id="erros"></section>
+
+  <details>
+    <summary>Taxas usadas no cálculo</summary>
+    <p class="meta">Estimativas. Confira nas páginas de taxas das corretoras: mudam com o seu volume e com a rede do saque. Ficam salvas neste aparelho.</p>
+    <h2>Negociação (taker, %)</h2>
+    <div class="grade" id="taxasNeg"></div>
+    <h2>Saque da moeda (em unidades da moeda)</h2>
+    <div id="taxasSaque"></div>
+    <button type="button" class="sec" id="padrao">Voltar aos valores padrão</button>
+  </details>
+
+  <footer>
+    <p>O lucro mostrado vale se tudo acontecesse no mesmo instante. A transferência entre corretoras leva de minutos a horas, e o preço muda nesse tempo. Não inclui Pix/TED nem imposto.</p>
+    <p>Código: <a href="https://github.com/rgcardozo-create/monitor-arbitragem">github.com/rgcardozo-create/monitor-arbitragem</a></p>
+  </footer>
+</main>
+
+<script src="calculo.js"></script>
+<script>
+{
+const C = window.Calculo;
+const MOEDAS = ["BTC", "ETH", "USDT", "SOL", "XRP"];
+const CHAVE = "monitor-arbitragem-v1";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const em = n => (n === "Binance" ? "na " : "no ") + n;
+const pct = v => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+
+let cfg = carregar();
+let timer = null;
+
+function padrao() {
+  return { capital: 10000, moedas: [...MOEDAS], auto: true,
+           neg: { ...C.TAXA_NEGOCIACAO },
+           saque: JSON.parse(JSON.stringify(C.TAXA_SAQUE)) };
+}
+function carregar() {
+  try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.neg && s.saque) return { ...padrao(), ...s }; } catch (e) {}
+  return padrao();
+}
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(cfg)); } catch (e) {} }
+
+async function getJson(urls) {
+  let ultimo;
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } catch (e) { ultimo = e; }
+  }
+  throw ultimo;
+}
+const BUSCAR = {
+  "Binance": async m => {
+    const q = `/api/v3/depth?symbol=${m}BRL&limit=100`;
+    const d = await getJson(["https://api.binance.com" + q, "https://data-api.binance.vision" + q]);
+    return { asks: C.normalizaNiveis(d.asks), bids: C.normalizaNiveis(d.bids) };
+  },
+  "Mercado Bitcoin": async m => {
+    const d = await getJson([`https://api.mercadobitcoin.net/api/v4/${m}-BRL/orderbook?limit=100`]);
+    return { asks: C.normalizaNiveis(d.asks), bids: C.normalizaNiveis(d.bids) };
+  },
+};
+
+async function rodada() {
+  const capital = Number($("capital").value) || 10000;
+  const erros = [];
+  const porMoeda = await Promise.all(cfg.moedas.map(async m => {
+    const livros = {};
+    await Promise.all(C.CORRETORAS.map(async n => {
+      try { livros[n] = await BUSCAR[n](m); }
+      catch (e) { erros.push(e instanceof TypeError
+        ? `${m} ${em(n)}: o navegador não conseguiu consultar (sem internet, ou a corretora bloqueia consultas vindas de sites).`
+        : `${m} ${em(n)}: não respondeu (${e.message || e}).`); }
+    }));
+    return [m, C.avaliarMoeda(m, livros, capital, fracNeg(), cfg.saque)];
+  }));
+  desenhar(porMoeda, erros, capital);
+}
+function fracNeg() { const o = {}; for (const k in cfg.neg) o[k] = Number(cfg.neg[k]); return o; }
+
+function desenhar(porMoeda, erros, capital) {
+  const todas = porMoeda.flatMap(([, rs]) => rs);
+  const boas = todas.filter(r => r.lucro > 0 && r.liquidezOk).sort((a, b) => b.lucro - a.lucro);
+  const hora = new Date().toLocaleTimeString("pt-BR");
+  if (!todas.length) {
+    $("titulo").textContent = "Sem preços no momento";
+  } else if (boas.length) {
+    const r = boas[0];
+    $("titulo").textContent = `${r.moeda}: ${brl(r.lucro)} de lucro comprando ${em(r.compraEm)}`;
+  } else {
+    const melhor = [...todas].sort((a, b) => b.lucroPct - a.lucroPct)[0];
+    $("titulo").textContent = "Nenhuma oportunidade com lucro agora";
+    $("resumo").innerHTML = `Melhor rota: <b>${esc(melhor.moeda)}</b> comprando ${esc(em(melhor.compraEm))}, ${esc(pct(melhor.lucroPct))} (${esc(brl(melhor.lucro))}) com ${esc(brl(capital))}. Atualizado às ${esc(hora)}.`;
+  }
+  if (boas.length || !todas.length) $("resumo").textContent = `Capital simulado ${brl(capital)}. Atualizado às ${hora}.`;
+
+  const escala = Math.max(1, ...todas.map(r => Math.abs(r.lucroPct)));
+  $("rotas").innerHTML = porMoeda.filter(([, rs]) => rs.length).map(([m, rs]) =>
+    `<div class="moeda">${esc(m)}</div>` + rs.map(r => {
+      const w = Math.min(50, Math.abs(r.lucroPct) / escala * 50);
+      const pos = r.lucro > 0;
+      const barra = pos ? `left:50%;width:${w}%` : `right:50%;width:${w}%`;
+      return `<div class="rota">
+        <div>Compra ${esc(em(r.compraEm))}<small>vende ${esc(em(r.vendaEm))} · spread ${esc(pct(r.spread))}</small>
+        ${r.liquidezOk ? "" : '<small class="aviso">pouca liquidez para esse valor</small>'}</div>
+        <div class="trilho" aria-hidden="true"><i class="${pos ? "pos" : ""}" style="${barra}"></i></div>
+        <div class="num ${pos ? "pos" : ""}"><b>${esc(brl(r.lucro))}</b><small>${esc(pct(r.lucroPct))}</small></div>
+      </div>`;
+    }).join("")).join("");
+  $("erros").innerHTML = erros.map(e => `<p>${esc(e)}</p>`).join("");
+}
+
+function montarControles() {
+  $("capital").value = cfg.capital;
+  $("auto").checked = cfg.auto;
+  $("moedas").innerHTML = MOEDAS.map(m =>
+    `<label><input type="checkbox" id="m-${m}" value="${m}" ${cfg.moedas.includes(m) ? "checked" : ""}> ${m}</label>`).join("");
+  $("taxasNeg").innerHTML = C.CORRETORAS.map((n, i) =>
+    `<label>${n}<input id="neg-${i}" data-c="${n}" type="number" inputmode="decimal" step="0.01" min="0" value="${(cfg.neg[n] * 100).toFixed(2)}"></label>`).join("");
+  $("taxasSaque").innerHTML = C.CORRETORAS.map((n, i) =>
+    `<p class="meta">Saindo ${em(n)}</p><div class="grade">` + MOEDAS.map(m =>
+      `<label>${m}<input id="sq-${i}-${m}" data-c="${n}" data-m="${m}" type="number" inputmode="decimal" step="any" min="0" value="${cfg.saque[n][m] ?? 0}"></label>`).join("") + `</div>`).join("");
+}
+
+function agendar() {
+  clearInterval(timer);
+  if (cfg.auto) timer = setInterval(rodada, 30000);
+}
+
+$("form").addEventListener("submit", e => { e.preventDefault(); cfg.capital = Number($("capital").value) || 10000; salvar(); rodada(); });
+$("capital").addEventListener("change", () => { cfg.capital = Number($("capital").value) || 10000; salvar(); rodada(); });
+$("auto").addEventListener("change", () => { cfg.auto = $("auto").checked; salvar(); agendar(); });
+$("moedas").addEventListener("change", () => {
+  cfg.moedas = MOEDAS.filter(m => $("m-" + m).checked); salvar(); rodada();
+});
+$("taxasNeg").addEventListener("change", e => { cfg.neg[e.target.dataset.c] = (Number(e.target.value) || 0) / 100; salvar(); rodada(); });
+$("taxasSaque").addEventListener("change", e => { cfg.saque[e.target.dataset.c][e.target.dataset.m] = Number(e.target.value) || 0; salvar(); rodada(); });
+$("padrao").addEventListener("click", () => { const c = cfg.capital; cfg = padrao(); cfg.capital = c; salvar(); montarControles(); agendar(); rodada(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) rodada(); });
+
+montarControles();
+agendar();
+rodada();
+}
+</script>
+</body>
+</html>
