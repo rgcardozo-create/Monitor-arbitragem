@@ -253,7 +253,7 @@ function desenhar(porMoeda, erros, capital) {
     $("resumo").innerHTML = `Melhor rota: <b>${esc(melhor.moeda)}</b> comprando ${esc(em(melhor.compraEm))}, ${esc(pct(melhor.lucroPct))} (${esc(brl(melhor.lucro))}) com ${esc(brl(capital))}. Atualizado às ${esc(hora)}.`;
   }
   if (boas.length) $("resumo").textContent = `Capital simulado ${brl(capital)}. Atualizado às ${hora}.`;
-  if (!todas.length) $("resumo").textContent = `Nenhuma corretora respondeu (${hora}). Se você abriu este arquivo dentro de um app, ele pode bloquear as consultas: abra pelo link rgcardozo-create.github.io/monitor-arbitragem no navegador.`;
+  if (!todas.length) $("resumo").textContent = `Nenhuma corretora respondeu (${hora}). Se você abriu este arquivo dentro de um app, ele pode bloquear as consultas: abra pelo link rgcardozo-create.github.io/Monitor-arbitragem no navegador.`;
 
   const escala = Math.max(1, ...todas.map(r => Math.abs(r.lucroPct)));
   $("rotas").innerHTML = porMoeda.filter(([, rs]) => rs.length).map(([m, rs]) =>
